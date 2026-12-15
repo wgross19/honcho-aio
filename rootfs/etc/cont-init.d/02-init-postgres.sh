@@ -2,6 +2,11 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2312 # intentional: log() masks return
 set -euo pipefail
+# s6 can continue other legacy init scripts after a bootstrap error.
+if [[ ! -f /run/honcho-aio-bootstrap-ready ]]; then
+	echo "Bootstrap incomplete. Check the earlier configuration error. Storage initialization skipped." >&2
+	exit 64
+fi
 
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
 

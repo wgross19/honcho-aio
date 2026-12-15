@@ -2,6 +2,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2312 # intentional: log() masks return
 set -euo pipefail
+rm -f -- /run/honcho-aio-bootstrap-ready
 
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
 
@@ -231,3 +232,4 @@ if command -v honcho-probe-embedding >/dev/null 2>&1; then
 		;;
 	esac
 fi
+: >/run/honcho-aio-bootstrap-ready
