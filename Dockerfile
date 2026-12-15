@@ -24,8 +24,8 @@ FROM ${DEBIAN_IMAGE}
 # Upstream Honcho pinned release. The fleet monitor drives the release tag via
 # the HONCHO_VERSION ARG (version_key). The build itself stays pinned to
 # HONCHO_GIT_SHA; HONCHO_VERSION is the discoverable release label only.
-ARG HONCHO_VERSION=v3.7.0
-ARG HONCHO_GIT_SHA=2addbf6231ea9cd318a5532b4156c095b6463217
+ARG HONCHO_VERSION=v3.8.1
+ARG HONCHO_GIT_SHA=134d63f7685f9d4dd0b80aab5192da95fb305f5e
 ARG HONCHO_REPO=https://github.com/plastic-labs/honcho.git
 ARG S6_OVERLAY_VERSION=3.2.1.0
 ARG POSTGRES_MAJOR=17
