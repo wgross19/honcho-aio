@@ -13,11 +13,17 @@ load_runtime() {
 		ENV_FILE="/config/honcho/generated.env"
 	fi
 	if [ -f "${ENV_FILE}" ]; then
-		set -a
-		# shellcheck disable=SC1090
-		. "${ENV_FILE}"
-		set +a
+		# runtime.env is data written as literal KEY=value pairs.
+		while IFS= read -r line; do
+			case "$line" in
+			'' | '#'* ) continue ;;
+			DB_CONNECTION_URI=* | CACHE_URL=* | CACHE_ENABLED=* | AUTH_JWT_SECRET=* | EMBEDDING_* | *_MODEL_CONFIG__* | LOCAL_API_KEY=*)
+				export "$line" ;;
+			*) log "invalid runtime entry, verify application settings"; return 64 ;;
+			esac
+		done <"${ENV_FILE}"
 	fi
+	: "${POSTGRES_PASSWORD:?Missing original PostgreSQL credential}"
 }
 
 wait_postgres() {
@@ -55,15 +61,15 @@ ensure_postgres() {
 
 	PGUSER_NAME="${POSTGRES_USER:-postgres}"
 	PGDB_NAME="${POSTGRES_DB:-honcho}"
-	export PGPASSWORD="${POSTGRES_PASSWORD:-postgres}"
+	export PGPASSWORD="${POSTGRES_PASSWORD}"
 
 	gosu postgres psql -v ON_ERROR_STOP=1 -d postgres <<SQL
 DO \$\$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${PGUSER_NAME}') THEN
-    CREATE ROLE ${PGUSER_NAME} LOGIN PASSWORD '${POSTGRES_PASSWORD:-postgres}';
+    CREATE ROLE ${PGUSER_NAME} LOGIN PASSWORD '${POSTGRES_PASSWORD}';
   ELSE
-    ALTER ROLE ${PGUSER_NAME} LOGIN PASSWORD '${POSTGRES_PASSWORD:-postgres}';
+    ALTER ROLE ${PGUSER_NAME} LOGIN PASSWORD '${POSTGRES_PASSWORD}';
   END IF;
 END
 \$\$;

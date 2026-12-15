@@ -6,6 +6,11 @@ ARG DEBIAN_IMAGE=debian:bookworm-slim@sha256:abd67ffcfa541b485a3dff59865ab629aa0
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.9.24@sha256:816fdce3387ed2142e37d2e56e1b1b97ccc1ea87731ba199dc8a25c04e4997c5
 
 # checkov:skip=CKV_DOCKER_8:s6 is PID 1 and must start as root; it drops privileges to honcho (99:100) for runtime services
+# Build the shared diagnostic CLI from reviewed immutable Fleet source.
+FROM rust:1.97-bookworm@sha256:606f3248aa86ce49e0b98d9e0bbffde042adeb18982320f97bcc218615de1c99 AS aio-diagnostics
+ADD --checksum=sha256:c687f0cfc15a7e62b104120019a3cdd1180ec2bd587c06b5d9eb81f78a0edf8a https://raw.githubusercontent.com/wgross19/aio-fleet/9b0753d5589b43e5a8cc87a081b016609cb24cdb/infra/runtime/aio.rs /build/aio.rs
+RUN AIO_PROFILE=honcho-aio rustc --edition=2021 -Dwarnings -O -Cstrip=symbols /build/aio.rs -o /build/aio
+
 FROM ${UV_IMAGE} AS uv
 
 #checkov:skip=CKV_DOCKER_7:base images are digest-pinned, not 'latest'
@@ -59,9 +64,11 @@ RUN apt-get update \
     postgresql-${POSTGRES_MAJOR}-pgvector \
     postgresql-client-${POSTGRES_MAJOR} \
   && S6_ARCH="$(dpkg --print-architecture)" \
-  && case "${S6_ARCH}" in amd64) S6_UNAME=x86_64 ;; arm64) S6_UNAME=aarch64 ;; *) echo >&2 "unsupported architecture: ${S6_ARCH}"; exit 1 ;; esac \
+  && case "${S6_ARCH}" in amd64) S6_UNAME=x86_64; S6_HASH=8bcbc2cada58426f976b159dcc4e06cbb1454d5f39252b3bb0c778ccf71c9435 ;; arm64) S6_UNAME=aarch64; S6_HASH=c8fd6b1f0380d399422fc986a1e6799f6a287e2cfa24813ad0b6a4fb4fa755cc ;; *) echo >&2 "unsupported architecture: ${S6_ARCH}"; exit 1 ;; esac \
   && curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch.tar.xz" -o /tmp/s6-noarch.tar.xz \
   && curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-${S6_UNAME}.tar.xz" -o /tmp/s6-arch.tar.xz \
+  && echo "42e038a9a00fc0fef70bf0bc42f625a9c14f8ecdfe77d4ad93281edf717e10c5  /tmp/s6-noarch.tar.xz" | sha256sum -c - \
+  && echo "${S6_HASH}  /tmp/s6-arch.tar.xz" | sha256sum -c - \
   && tar -C / -Jxpf /tmp/s6-noarch.tar.xz \
   && tar -C / -Jxpf /tmp/s6-arch.tar.xz \
   && rm -f /tmp/s6-noarch.tar.xz /tmp/s6-arch.tar.xz \
@@ -96,6 +103,7 @@ RUN git clone --filter=blob:none "${HONCHO_REPO}" /tmp/honcho-src \
      > /usr/local/bin/honcho-api \
   && chmod 755 /usr/local/bin/honcho-api
 
+COPY --from=aio-diagnostics /build/aio /usr/local/bin/aio
 COPY rootfs/ /
 RUN chmod 755 /etc/cont-init.d/* /etc/services.d/*/run /usr/local/bin/*
 
