@@ -13,11 +13,31 @@ load_runtime() {
 		ENV_FILE="/config/honcho/generated.env"
 	fi
 	if [ -f "${ENV_FILE}" ]; then
-		set -a
-		# shellcheck disable=SC1090
-		. "${ENV_FILE}"
-		set +a
+		# runtime.env is data written as literal KEY=value pairs.
+		while IFS= read -r line; do
+			case "${line}" in
+			'' | '#'*) continue ;;
+			DB_CONNECTION_URI=* | CACHE_URL=* | CACHE_ENABLED=* | AUTH_JWT_SECRET=* | EMBEDDING_* | *_MODEL_CONFIG__* | LOCAL_API_KEY=*)
+				export "${line?}"
+				;;
+			*)
+				log "invalid runtime entry, verify application settings"
+				return 64
+				;;
+			esac
+		done <"${ENV_FILE}"
 	fi
+	# S6_KEEP_ENV preserves the Docker environment, including a blank password.
+	if [ -z "${POSTGRES_PASSWORD-}" ] && [ -f /var/lib/honcho/.aio-postgres ]; then
+		IFS= read -r POSTGRES_PASSWORD </var/lib/honcho/.aio-postgres || return 64
+		case "${POSTGRES_PASSWORD}" in
+		'' | *[!a-f0-9]*) return 64 ;;
+		*) : ;;
+		esac
+		[ "${#POSTGRES_PASSWORD}" -eq 64 ] || return 64
+		export POSTGRES_PASSWORD
+	fi
+	: "${POSTGRES_PASSWORD:?Missing original PostgreSQL credential}"
 }
 
 wait_postgres() {
@@ -55,15 +75,15 @@ ensure_postgres() {
 
 	PGUSER_NAME="${POSTGRES_USER:-postgres}"
 	PGDB_NAME="${POSTGRES_DB:-honcho}"
-	export PGPASSWORD="${POSTGRES_PASSWORD:-postgres}"
+	export PGPASSWORD="${POSTGRES_PASSWORD}"
 
 	gosu postgres psql -v ON_ERROR_STOP=1 -d postgres <<SQL
 DO \$\$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${PGUSER_NAME}') THEN
-    CREATE ROLE ${PGUSER_NAME} LOGIN PASSWORD '${POSTGRES_PASSWORD:-postgres}';
+    CREATE ROLE ${PGUSER_NAME} LOGIN PASSWORD '${POSTGRES_PASSWORD}';
   ELSE
-    ALTER ROLE ${PGUSER_NAME} LOGIN PASSWORD '${POSTGRES_PASSWORD:-postgres}';
+    ALTER ROLE ${PGUSER_NAME} LOGIN PASSWORD '${POSTGRES_PASSWORD}';
   END IF;
 END
 \$\$;

@@ -2,6 +2,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2312 # intentional: log() masks return
 set -euo pipefail
+rm -f -- /run/honcho-aio-bootstrap-ready
 
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
 
@@ -10,7 +11,12 @@ chown -R honcho:users /var/lib/honcho
 chown -R postgres:postgres /data/postgres /run/postgresql
 chown -R redis:redis /data/redis
 
-# Require POSTGRES_PASSWORD — operator must provide it via env or secrets.
+# shellcheck disable=SC1091
+. /usr/local/lib/aio-credentials.sh
+if [[ ${AIO_GENERATE_SECRETS:-false} == true || -e "/var/lib/honcho/.aio-postgres" ]]; then
+	POSTGRES_PASSWORD="$(aio_secret "/var/lib/honcho/.aio-postgres" "${POSTGRES_PASSWORD-}" "/data/postgres" "/var/lib/honcho/runtime.env" POSTGRES_PASSWORD)"
+	export POSTGRES_PASSWORD
+fi
 if [[ -z ${POSTGRES_PASSWORD-} ]]; then
 	log "error: POSTGRES_PASSWORD is required (set via environment or Docker secrets)"
 	exit 64
@@ -19,8 +25,8 @@ fi
 POSTGRES_USER="${POSTGRES_USER:-postgres}"
 POSTGRES_DB="${POSTGRES_DB:-honcho}"
 
-# Generate a random JWT signing secret on first boot.
-AUTH_JWT_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(64))')"
+# Preserve previous JWT signing keys across restart and upgrade.
+AUTH_JWT_SECRET="$(aio_secret /var/lib/honcho/.aio-jwt "${AUTH_JWT_SECRET-}" /data/postgres /var/lib/honcho/runtime.env AUTH_JWT_SECRET)"
 
 # ----- Provider abstraction (P5) -----
 
@@ -142,6 +148,8 @@ esac
 
 # Write all config into runtime.env.
 umask 077
+runtime_tmp="$(mktemp /var/lib/honcho/.runtime.XXXXXXXX)"
+trap 'rm -f -- "${runtime_tmp}"' EXIT
 {
 	echo "# --- Database / cache / auth ---"
 	echo "DB_CONNECTION_URI=postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@127.0.0.1:5432/${POSTGRES_DB}"
@@ -190,7 +198,9 @@ umask 077
 	echo ""
 	echo "# --- Resolved API key env names (persisted for s6 services) ---"
 	echo "LOCAL_API_KEY=${LOCAL_API_KEY}"
-} >/var/lib/honcho/runtime.env
+} >"${runtime_tmp}"
+mv -f -- "${runtime_tmp}" /var/lib/honcho/runtime.env
+trap - EXIT
 chown honcho:users /var/lib/honcho/runtime.env
 chmod 600 /var/lib/honcho/runtime.env
 log "runtime env written to /var/lib/honcho/runtime.env"
@@ -222,3 +232,4 @@ if command -v honcho-probe-embedding >/dev/null 2>&1; then
 		;;
 	esac
 fi
+: >/run/honcho-aio-bootstrap-ready

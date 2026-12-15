@@ -259,3 +259,25 @@ def test_missing_postgres_password_fails_boot(
     finally:
         for v in [pg_vol, redis_vol, honcho_vol]:
             remove_docker_volume(v)
+
+
+@pytest.mark.timeout(300)
+def test_ca_generated_secrets_survive_restart(runtime: HonchoDockerRuntime) -> None:
+    env = dict(BASE_ENV, AIO_GENERATE_SECRETS="true")
+    env["POSTGRES_PASSWORD"] = str()
+    with runtime.container(recovery=True, env_overrides=env) as c:
+        c.wait_for_http(path="/health")
+        fingerprint = "cd /var/lib/honcho && sha256sum .aio-postgres .aio-jwt"
+        before = c.exec(fingerprint).stdout
+        assert len(before.splitlines()) == 2  # nosec B101
+        c.restart()
+        c.wait_for_http(path="/health")
+        assert c.exec(fingerprint).stdout == before  # nosec B101
+        report = json.loads(c.exec("aio doctor --json").stdout)
+        assert report["app"] == "honcho-aio"  # nosec B101
+        point = c.exec("aio backup create").stdout.strip()
+        assert point.endswith("-manual")  # nosec B101
+        c.exec(f"aio backup verify {point}")
+        c.exec(f"aio backup restore {point}")
+        c.exec(f"test -s /restore/{point}/postgres/PG_VERSION")
+        c.exec(f"test -s /restore/{point}/state/.aio-postgres")

@@ -154,6 +154,7 @@ class HonchoDockerRuntime:
         self,
         *,
         env_overrides: dict[str, str] | None = None,
+        recovery: bool = False,
     ) -> Iterator["ContainerHandle"]:
         suffix = uuid.uuid4().hex[:10]
         name = f"honcho-aio-pytest-{suffix}"
@@ -183,6 +184,8 @@ class HonchoDockerRuntime:
                 for key, value in env_overrides.items():
                     command.extend(["-e", f"{key}={value}"])
 
+            if recovery:
+                command.extend(["--tmpfs", "/backups", "--tmpfs", "/restore"])
             command.append(self.image_tag)
             run_command(command)
             handle = ContainerHandle(
