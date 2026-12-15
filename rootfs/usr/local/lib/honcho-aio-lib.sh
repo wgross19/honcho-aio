@@ -15,19 +15,24 @@ load_runtime() {
 	if [ -f "${ENV_FILE}" ]; then
 		# runtime.env is data written as literal KEY=value pairs.
 		while IFS= read -r line; do
-			case "$line" in
-			'' | '#'* ) continue ;;
+			case "${line}" in
+			'' | '#'*) continue ;;
 			DB_CONNECTION_URI=* | CACHE_URL=* | CACHE_ENABLED=* | AUTH_JWT_SECRET=* | EMBEDDING_* | *_MODEL_CONFIG__* | LOCAL_API_KEY=*)
-				export "$line" ;;
-			*) log "invalid runtime entry, verify application settings"; return 64 ;;
+				export "${line?}"
+				;;
+			*)
+				log "invalid runtime entry, verify application settings"
+				return 64
+				;;
 			esac
 		done <"${ENV_FILE}"
 	fi
 	# S6_KEEP_ENV preserves the Docker environment, including a blank password.
-	if [ -z "${POSTGRES_PASSWORD:-}" ] && [ -f /var/lib/honcho/.aio-postgres ]; then
+	if [ -z "${POSTGRES_PASSWORD-}" ] && [ -f /var/lib/honcho/.aio-postgres ]; then
 		IFS= read -r POSTGRES_PASSWORD </var/lib/honcho/.aio-postgres || return 64
 		case "${POSTGRES_PASSWORD}" in
-			'' | *[!a-f0-9]*) return 64 ;;
+		'' | *[!a-f0-9]*) return 64 ;;
+		*) : ;;
 		esac
 		[ "${#POSTGRES_PASSWORD}" -eq 64 ] || return 64
 		export POSTGRES_PASSWORD
