@@ -57,9 +57,7 @@ def test_health_endpoint_returns_ok(
         result = container.http_get("/health")
         assert result.returncode == 0  # nosec B101
         body = json.loads(result.stdout)
-        assert (
-            body.get("status") == "ok"
-        ), f"Unexpected /health body: {body}"  # nosec B101
+        assert body.get("status") == "ok", f"Unexpected /health body: {body}"  # nosec B101
 
 
 # ── Acceptance 3: Postgres initializes (first boot) ────────────────────
@@ -74,9 +72,7 @@ def test_postgres_initializes(
         assert container.path_exists("/data/postgres/PG_VERSION")  # nosec B101
         pg_version = container.read_text("/data/postgres/PG_VERSION").strip()
         assert pg_version, "PG_VERSION is empty"  # nosec B101
-        assert pg_version.startswith(
-            "17"
-        ), f"Expected PG17, got {pg_version}"  # nosec B101
+        assert pg_version.startswith("17"), f"Expected PG17, got {pg_version}"  # nosec B101
 
 
 # ── Redis ping ─────────────────────────────────────────────────────────
@@ -110,9 +106,9 @@ def test_workspace_create(
         # Honcho v3 requires authentication — we expect a 401/403 or a
         # structured error, not a connection failure. A 401 means the API
         # is alive and processing requests.
-        assert (
-            result.returncode != 0 or result.stdout
-        ), f"Expected API response, got empty. Logs:\n{container.logs()}"  # nosec B101
+        assert result.returncode != 0 or result.stdout, (
+            f"Expected API response, got empty. Logs:\n{container.logs()}"
+        )  # nosec B101
         # Accept any HTTP response that isn't a transport error (502, 503,
         # connection refused proxy error). 401/422/201 are all valid.
         # We just verify the server is alive and speaking JSON.
@@ -143,9 +139,9 @@ def test_deriver_process_runs(
         )
         stdout = result.stdout + result.stderr
         # Deriver runs "python -m src.deriver" — check the process is alive
-        assert "src.deriver" in stdout or "deriver" in (
-            stdout + container.logs()
-        ), f"Deriver process not found.\nLogs:\n{container.logs()}"  # nosec B101
+        assert "src.deriver" in stdout or "deriver" in (stdout + container.logs()), (
+            f"Deriver process not found.\nLogs:\n{container.logs()}"
+        )  # nosec B101
 
 
 # ── Acceptance: Postgres not published to host ──────────────────────────
@@ -164,12 +160,12 @@ def test_postgres_not_published_to_host(
             "grep -r 'listen_addresses' /data/postgres/conf.d/ /data/postgres/postgresql.conf 2>/dev/null | grep -v '^#'",
             check=False,
         )
-        assert (
-            result.returncode == 0
-        ), f"No listen_addresses config found.\nLogs:\n{container.logs()}"  # nosec B101
-        assert (
-            "127.0.0.1" in result.stdout
-        ), f"Postgres not bound to loopback: {result.stdout}"  # nosec B101
+        assert result.returncode == 0, (
+            f"No listen_addresses config found.\nLogs:\n{container.logs()}"
+        )  # nosec B101
+        assert "127.0.0.1" in result.stdout, (
+            f"Postgres not bound to loopback: {result.stdout}"
+        )  # nosec B101
         # Ensure port is not published to host — verify no host-visible
         # binding (the container was created without port mapping for 5432).
         assert (  # nosec B101  # nosec B104
@@ -249,9 +245,9 @@ def test_missing_postgres_password_fails_boot(
             capture_output=True,
         )
         # The container should fail — exit code 64 from bootstrap
-        assert (
-            result.returncode != 0
-        ), f"Expected failure exit code, got 0.\nstdout:{result.stdout}\nstderr:{result.stderr}"  # nosec B101
+        assert result.returncode != 0, (
+            f"Expected failure exit code, got 0.\nstdout:{result.stdout}\nstderr:{result.stderr}"
+        )  # nosec B101
         output = (result.stdout + result.stderr).lower()
         assert (  # nosec B101
             "postgres_password" in output or "postgres" in output
@@ -264,7 +260,7 @@ def test_missing_postgres_password_fails_boot(
 @pytest.mark.timeout(300)
 def test_ca_generated_secrets_survive_restart(runtime: HonchoDockerRuntime) -> None:
     env = dict(BASE_ENV, POSTGRES_PASSWORD="", AIO_GENERATE_SECRETS="true")
-    with runtime.container(env_overrides=env) as c:
+    with runtime.container(recovery=True, env_overrides=env) as c:
         c.wait_for_http(path="/health")
         fingerprint = "cd /var/lib/honcho && sha256sum .aio-postgres .aio-jwt"
         before = c.exec(fingerprint).stdout
@@ -274,3 +270,9 @@ def test_ca_generated_secrets_survive_restart(runtime: HonchoDockerRuntime) -> N
         assert c.exec(fingerprint).stdout == before  # nosec B101
         report = json.loads(c.exec("aio doctor --json").stdout)
         assert report["app"] == "honcho-aio"  # nosec B101
+        point = c.exec("aio backup create").stdout.strip()
+        assert point.endswith("-manual")  # nosec B101
+        c.exec(f"aio backup verify {point}")
+        c.exec(f"aio backup restore {point}")
+        c.exec(f"test -s /restore/{point}/postgres/PG_VERSION")
+        c.exec(f"test -s /restore/{point}/state/.aio-postgres")
