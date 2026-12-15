@@ -23,6 +23,15 @@ load_runtime() {
 			esac
 		done <"${ENV_FILE}"
 	fi
+	# S6_KEEP_ENV preserves the Docker environment, including a blank password.
+	if [ -z "${POSTGRES_PASSWORD:-}" ] && [ -f /var/lib/honcho/.aio-postgres ]; then
+		IFS= read -r POSTGRES_PASSWORD </var/lib/honcho/.aio-postgres || return 64
+		case "${POSTGRES_PASSWORD}" in
+			'' | *[!a-f0-9]*) return 64 ;;
+		esac
+		[ "${#POSTGRES_PASSWORD}" -eq 64 ] || return 64
+		export POSTGRES_PASSWORD
+	fi
 	: "${POSTGRES_PASSWORD:?Missing original PostgreSQL credential}"
 }
 

@@ -77,3 +77,19 @@ def test_runtime_file_is_literal_data(tmp_path):
     )
     assert result.returncode == 0
     assert not (tmp_path / "unsafe").exists()
+
+
+def test_keep_env_services_read_retained_password(tmp_path):
+    script = tmp_path / "service.sh"
+    source = (LIB.parent / "honcho-aio-lib.sh").read_text()
+    script.write_text(source.replace("/var/lib/honcho/", "./"))
+    (tmp_path / ".aio-postgres").write_text("a" * 64 + "\n")
+    command = [
+        "sh", "-eu", "-c",
+        '. ./service.sh; POSTGRES_PASSWORD=; load_runtime; test "${#POSTGRES_PASSWORD}" = 64',
+    ]
+    result = subprocess.run(command, cwd=tmp_path, capture_output=True, timeout=5)
+    assert result.returncode == 0
+    (tmp_path / ".aio-postgres").write_text("bad-data\n")
+    result = subprocess.run(command, cwd=tmp_path, capture_output=True, timeout=5)
+    assert result.returncode != 0

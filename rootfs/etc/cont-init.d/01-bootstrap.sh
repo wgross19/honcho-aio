@@ -15,8 +15,6 @@ chown -R redis:redis /data/redis
 if [[ ${AIO_GENERATE_SECRETS:-false} == true || -e "/var/lib/honcho/.aio-postgres" ]]; then
 	POSTGRES_PASSWORD="$(aio_secret "/var/lib/honcho/.aio-postgres" "${POSTGRES_PASSWORD-}" "/data/postgres" "/var/lib/honcho/runtime.env" POSTGRES_PASSWORD)"
 	export POSTGRES_PASSWORD
-	# Keep generated credentials out of command lines and propagate to s6 services.
-	(umask 077; printf '%s' "${POSTGRES_PASSWORD}" >/run/s6/container_environment/POSTGRES_PASSWORD)
 fi
 if [[ -z ${POSTGRES_PASSWORD-} ]]; then
 	log "error: POSTGRES_PASSWORD is required (set via environment or Docker secrets)"
