@@ -8,8 +8,12 @@ ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.9.24@sha256:816fdce3387ed2142e37d2e56e1b1b97
 # checkov:skip=CKV_DOCKER_8:s6 is PID 1 and must start as root; it drops privileges to honcho (99:100) for runtime services
 # Build the shared diagnostic CLI from reviewed immutable Fleet source.
 FROM rust:1.97-bookworm@sha256:606f3248aa86ce49e0b98d9e0bbffde042adeb18982320f97bcc218615de1c99 AS aio-diagnostics
-ADD --checksum=sha256:5c434350743d229d35ce5cb5e92088e82c26af661d520091e26cf7b75dde93cc https://raw.githubusercontent.com/wgross19/aio-fleet/16dedf7136b0679a5a3ab92052711e7d6119cb81/infra/runtime/aio.rs /build/aio.rs
-ADD --checksum=sha256:e86d4e87203bd6a890d3f010539f93b6fe5bb06e66ab7cc2ef292c24f81bd331 https://raw.githubusercontent.com/wgross19/aio-fleet/16dedf7136b0679a5a3ab92052711e7d6119cb81/infra/runtime/backup.py /build/backup.py
+RUN mkdir -p /build && curl -fsSL --retry 3 -o /build/aio.rs https://raw.githubusercontent.com/wgross19/aio-fleet/16dedf7136b0679a5a3ab92052711e7d6119cb81/infra/runtime/aio.rs \
+    && printf '%s  %s\n' '5c434350743d229d35ce5cb5e92088e82c26af661d520091e26cf7b75dde93cc' '/build/aio.rs' >/build/checksum \
+    && sha256sum -c /build/checksum
+RUN mkdir -p /build && curl -fsSL --retry 3 -o /build/backup.py https://raw.githubusercontent.com/wgross19/aio-fleet/16dedf7136b0679a5a3ab92052711e7d6119cb81/infra/runtime/backup.py \
+    && printf '%s  %s\n' 'e86d4e87203bd6a890d3f010539f93b6fe5bb06e66ab7cc2ef292c24f81bd331' '/build/backup.py' >/build/checksum \
+    && sha256sum -c /build/checksum
 RUN AIO_PROFILE=honcho-aio rustc --edition=2021 -Dwarnings -O -Cstrip=symbols /build/aio.rs -o /build/aio
 
 FROM ${UV_IMAGE} AS uv
