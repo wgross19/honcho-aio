@@ -10,12 +10,21 @@
 ```bash
 name=honcho-aio
 docker inspect --format '{{.Config.Image}} {{.Image}}' "$name"
-docker image inspect --format '{{json .RepoDigests}}' "$(docker inspect --format '{{.Image}}' "$name")"
+docker image inspect --format '{{.Os}}/{{.Architecture}} {{json .RepoDigests}}' "$(docker inspect --format '{{.Image}}' "$name")"
 docker inspect --format '{{range .Mounts}}{{println .Destination .Type .Source .RW}}{{end}}' "$name"
 docker port "$name"
 ```
 
 Keep these results private. If there is no repository digest, preserve a usable local image copy before updating. Keep your existing backup and old image until you have tested the upgraded installation. See [Unraid's container settings](https://docs.unraid.net/unraid-os/using-unraid-to/run-docker-containers/managing-and-customizing-containers/) and [saved template recovery](https://docs.unraid.net/unraid-os/troubleshooting/common-issues/docker-troubleshooting/).
+
+## Choosing a recovery image
+
+Match the recorded digest and platform to a version you have successfully used with that data. A multi-platform tag can include a broken startup binary on one CPU.
+
+- **ARM64** — `v3.1.0-aio.1` and `v3.3.0-aio.1` both failed with `exec format error` on [a native ARM64 runner](https://github.com/wgross19/aio-fleet/actions/runs/49746559490/job/153247507145). Avoid both for recovery. The working `v3.3.0-aio.2` image created the test messages before each failed start. The replacement recovered those messages and retained new writes after recreation. This does not prove either failed image could create a working installation.
+- **AMD64** — [All three releases started](https://github.com/wgross19/aio-fleet/actions/runs/49746559490/job/153247506708) and created their own messages. The replacement read those messages, wrote new ones and retained both after recreation.
+
+These tests used [a specific wrapper revision](https://github.com/wgross19/honcho-aio/commit/d9cdc943979421567f317d0c284e985e2763e4d4) with disposable data. If you see a startup error, preserve the original directories. Identify the last image that actually wrote your data and restore its matching copy in isolation. Do not reinitialize the database to fix an executable-format error.
 
 ## Make a recoverable copy
 

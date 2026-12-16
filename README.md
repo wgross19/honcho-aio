@@ -4,7 +4,7 @@
 
 Run [Honcho](https://github.com/plastic-labs/honcho) as one Unraid container. Honcho is memory for stateful agents. It stores messages, reasons in the background, then returns context, search, and peer conclusions. honcho-aio runs that stack as one image: Honcho API, PostgreSQL 17 + pgvector, Redis, and s6. Databases stay on loopback. Point Hermes at `http://<lan>:8000`. No MCP.
 
-**Existing installation?** [Read the update and rollback guide](docs/upgrading.md) before recreating the container. Keep the database password, original signing key and all three storage mappings together.
+**Existing installation?** [Read the update and rollback guide](docs/upgrading.md) before recreating the container. Keep the database password, original signing key and all three storage mappings together. On ARM64, avoid `v3.1.0-aio.1` and `v3.3.0-aio.1` as rollback targets. Both [failed to start on native ARM64](docs/upgrading.md#choosing-a-recovery-image).
 
 **New installation?** Use the [published Community Applications listing](https://github.com/wgross19/awesome-unraid/blob/main/honcho-aio.xml). It requires a PostgreSQL password. The [source template](honcho-aio.xml) includes options that may be absent from your installation.
 
