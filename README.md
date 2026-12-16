@@ -4,7 +4,9 @@
 
 Run [Honcho](https://github.com/plastic-labs/honcho) as one Unraid container. Honcho is memory for stateful agents. It stores messages, reasons in the background, then returns context, search, and peer conclusions. honcho-aio runs that stack as one image: Honcho API, PostgreSQL 17 + pgvector, Redis, and s6. Databases stay on loopback. Point Hermes at `http://<lan>:8000`. No MCP.
 
-Install the [Unraid template](https://raw.githubusercontent.com/wgross19/awesome-unraid/main/honcho-aio.xml), set a few values, and it is ready on first boot.
+**Existing installation?** [Read the update and rollback guide](docs/upgrading.md) before recreating the container. Keep the database password, original signing key and all three storage mappings together.
+
+**New installation?** Use the [published Community Applications listing](https://github.com/wgross19/awesome-unraid/blob/main/honcho-aio.xml). It requires a PostgreSQL password. The [source template](honcho-aio.xml) includes options that may be absent from your installation.
 
 ## What this is for
 
@@ -23,7 +25,7 @@ Wiring those by hand on Unraid is the whole problem. `honcho-aio` does it for yo
 
 ## What you get in this container
 
-**Honcho v3.0.12, running under s6** — the reason you are here:
+Honcho runs under s6. Check the [published versions](https://github.com/wgross19/honcho-aio/releases) and your image digest separately from the [source pins](Dockerfile).
 
 - **honcho-api** on `0.0.0.0:8000` (`/health` returns `{"status":"ok"}`)
 - **honcho-deriver** — background derivation and dialectic
@@ -51,7 +53,7 @@ Set both models as `<provider>/<model>`. Nested slashes stay in the model name (
 
 Start empty, and the container:
 
-1. Generates the internal password on a fresh CA installation or uses your supplied password
+1. Uses the PostgreSQL password supplied in the published template
 2. Writes `/var/lib/honcho/runtime.env` (mode `600`)
 3. Starts postgres, redis, honcho-api, and honcho-deriver
 4. Runs migrations
@@ -59,13 +61,13 @@ Start empty, and the container:
 
 No `docker exec` required.
 
-## Install (Unraid, ~3 min)
+## Install on Unraid
 
-1. Install **honcho-aio** from Community Applications (or the [catalog XML](https://raw.githubusercontent.com/wgross19/awesome-unraid/main/honcho-aio.xml))
-2. Keep the existing `POSTGRES_PASSWORD` on upgrades. New CA installs can leave it blank
-3. Set `EMBEDDING_MODEL` and `CHAT_MODEL`. For `local/`, also set `LOCAL_BASE_URL`
-4. Leave default appdata paths, Apply
-5. Wait for `/health`, then point Hermes: `hermes memory setup` → `http://<lan>:8000`
+1. In **Apps**, choose **honcho-aio**. Map separate persistent directories to `/data/postgres`, `/data/redis` and `/var/lib/honcho`.
+2. Set `POSTGRES_PASSWORD`. Keep it private and retain its original value on upgrades. The published listing requires it.
+3. Set `EMBEDDING_MODEL` and `CHAT_MODEL`. Match `EMBEDDING_VECTOR_DIMENSIONS` to the embedding model. For `local/` set `LOCAL_BASE_URL`. For hosted providers supply the matching key.
+4. Confirm the host port and apply. The API uses container port `8000`. Check logs for model download or DNS failures on a restricted network.
+5. Wait for `http://<server>:<host-port>/health`. Connect your client, store a test message and read it back. Check the background worker separately.
 
 ## Requirements
 
@@ -82,13 +84,15 @@ No `docker exec` required.
 
 ## Persistence
 
-Back up Postgres, Redis, and Honcho state under `/mnt/user/appdata/honcho-aio/` if you care about the instance.
+Preserve PostgreSQL, Redis and Honcho state as one recovery set. Include hidden files, `runtime.env` and the original signing key. The [upgrade guide](docs/upgrading.md) covers backup, verification and recovery with a matching image.
 
 ## License
 
-See the repo `LICENSE` if present. Honcho is under its own upstream license.
+See the [Honcho project](https://github.com/plastic-labs/honcho) for upstream licensing terms.
 
 ## Local diagnostics
+
+These commands require a build with `aio`. On a build without it, use Docker logs, the health endpoint and an authenticated client check.
 
 Run these commands in an Unraid terminal. Substitute your container name if you changed it.
 
@@ -105,9 +109,11 @@ The export includes only fixed check names, outcomes and advice. It omits log co
 
 ## Internal credentials
 
-The new CA template enables `AIO_GENERATE_SECRETS=true`. On an empty database the container saves a generated password in `.aio-postgres` under the application home. Back up hidden files along with the database and retain your saved settings. Older templates and Compose installations can keep supplying their existing password. An explicit value takes precedence on first boot. If credentials are missing for a populated database or differ from a generated file, restore the original settings and matching backup before restarting. Never share these files.
+**Supply `POSTGRES_PASSWORD` on the published CA form.** Only use generation on a fresh install where the released image and installed template both support `AIO_GENERATE_SECRETS=true`. The [source XML](honcho-aio.xml) offers this option. When enabled with an empty database and no supplied password, the container saves a generated password in `.aio-postgres` under the application home. Back up hidden files along with the database and retain your saved settings. Older templates and Compose installations can keep supplying their existing password. An explicit value takes precedence on first boot. If credentials are missing for a populated database or differ from a generated file, restore the original settings and matching backup before restarting. Never share these files.
 
 ## Backup and recovery
+
+First check whether your image includes `aio backup`. The settings below are in the newer source template. A published image or saved installation may lack them. Use a verified [stopped-container backup](docs/upgrading.md) if your image lacks these commands.
 
 Save the Unraid template and any external secrets separately. In Advanced View, map a private writable host folder to `/backups`, outside every data directory. The PostgreSQL service needs traversal permission on the mount. Each recovery point is a full, unencrypted copy including sensitive state. Restrict access, monitor free space and keep independent off-host copies. Use trusted recovery points only. Checksums detect corruption but cannot authenticate the author.
 

@@ -1,23 +1,13 @@
-# Upstream Tracking
+# Tracking Honcho
 
-Upstream tracking is owned by `aio-fleet`, not by app-local scripts. This repo declares upstream metadata in `.aio-fleet.yml`; the central `aio-fleet/fleet.yml` remains the source for generated manifests and control-plane policy.
+[The package manifest](../.aio-fleet.yml) declares a stable GitHub tag monitor for [plastic-labs/honcho](https://github.com/plastic-labs/honcho/tags). Fleet opens a pull request to change `HONCHO_VERSION` and `HONCHO_GIT_SHA` in the [Dockerfile](../Dockerfile). Resolve the selected tag to the pinned source commit. Inspect Alembic changes and provider requirements. Exercise both architectures before promotion, including the interrupted migration and independent restore paths.
 
-## Required Inputs
+Change the monitor in [Fleet](https://github.com/wgross19/aio-fleet/blob/main/fleet.yml) first and export the app manifest. Review the signed diff, release notes, architecture support and changes affecting the [saved configuration](upgrading.md). A proposed update is not a published version.
 
-- Upstream name and source repository: `plastic-labs/honcho`.
-- Dockerfile ARGs that pin the upstream version: `HONCHO_VERSION` and `HONCHO_GIT_SHA`.
-- Update strategy: `pr` for reviewed tag bumps (`stable_only`).
+With sibling checkouts, run this from the Fleet root.
 
-## Honcho-Specific Note
-
-Honcho is source-built. The Dockerfile clones `plastic-labs/honcho` and checks out `HONCHO_GIT_SHA`. The fleet release label is `HONCHO_VERSION` (currently `v3.0.12`). When the monitor bumps the tag, move the commit SHA with it.
-
-## Validation
-
-Run this from `aio-fleet` after changing upstream metadata or Dockerfile pins:
-
-```bash
+```sh
 uv run aio-fleet validate-repo --repo honcho-aio --repo-path ../honcho-aio
-uv run aio-fleet release status --repo honcho-aio
-uv run aio-fleet upstream monitor --repo honcho-aio --repo-path ../honcho-aio --dry-run
 ```
+
+Run the unit and integration suites listed in the manifest in the app checkout. Follow the [release checklist](release-checklist.md) before promotion.

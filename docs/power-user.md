@@ -1,6 +1,6 @@
 # Power User Guide
 
-Advanced configuration for the honcho-aio container.
+Keep the original model strings, width, credentials and storage when [updating Honcho](upgrading.md). Check the [installation guide](../README.md) against your released image before enabling an advanced setting.
 
 ## Model strings
 
@@ -25,7 +25,7 @@ Advanced configuration for the honcho-aio container.
 
 ## Dimension guard
 
-At boot the image probes the embedding model for its output width. If that width does not match `EMBEDDING_VECTOR_DIMENSIONS` (default 768) boot fails. The probe tolerates auth and connection failures (for example a local provider that is not up yet). Honcho still checks width at first request.
+At boot the image probes the embedding model for its output width. If that width does not match `EMBEDDING_VECTOR_DIMENSIONS` (default 768) boot fails. The probe tolerates auth and connection failures (for example a local provider that is not up yet). A skipped probe cannot establish readiness. Verify an actual embedding and a successful background job before restoring traffic.
 
 ## Tool calling
 
@@ -58,6 +58,8 @@ Host defaults:
 - `/mnt/user/appdata/honcho-aio/postgres` → `/data/postgres`
 - `/mnt/user/appdata/honcho-aio/redis` → `/data/redis`
 - `/mnt/user/appdata/honcho-aio/honcho` → `/var/lib/honcho` (`runtime.env` mode 600)
+
+Preserve the original JWT signing material, `.aio-jwt` and `.aio-postgres` when present. Keep a matching backup of all three mounts. Newer source builds also support a separate `/backups` mount. [Check the required commands](../README.md#backup-and-recovery) before relying on it.
 
 ## Advanced toggles
 
