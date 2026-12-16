@@ -21,10 +21,10 @@ Keep these results private. If there is no repository digest, preserve a usable 
 
 Pause clients and background work. After a clean container stop, copy the three actual host directories together into private backup storage outside them. Preserve hidden files, ownership and permissions. Verify an isolated restore with the old image before attempting a migration.
 
-| Mount | Preserve |
-|---|---|
-| `/data/postgres` | PostgreSQL cluster, workspaces, messages and vectors |
-| `/data/redis` | Redis state used by background processing |
+| Mount             | Preserve                                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| `/data/postgres`  | PostgreSQL cluster, workspaces, messages and vectors                                                        |
+| `/data/redis`     | Redis state used by background processing                                                                   |
 | `/var/lib/honcho` | Honcho state, `runtime.env` and hidden credential files such as `.aio-jwt` and `.aio-postgres` when present |
 
 Keep the exact `POSTGRES_PASSWORD`, signing material, model strings, provider settings and `EMBEDDING_VECTOR_DIMENSIONS`. Save any external credentials privately. Do not switch to generated credentials, replace a signing key or change vector width as part of an image update. If the original signing material or password is absent or conflicts with stored state, stop and recover the matching copy.
