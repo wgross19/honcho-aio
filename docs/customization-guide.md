@@ -1,6 +1,6 @@
 # Customization Guide
 
-Maintainer notes for this published Unraid AIO app. This is not a template.
+Maintainer notes for the Honcho wrapper. Start with [upgrading](upgrading.md) for existing users and [model settings](power-user.md) for provider configuration.
 
 ## First Pass
 
@@ -32,12 +32,4 @@ This app needs embedded PostgreSQL + pgvector and Redis. Keep those s6 services.
 
 ## CI and Publishing
 
-The central `aio-fleet` control plane publishes from `main`.
-
-```bash
-uv run aio-fleet validate-repo --repo honcho-aio --repo-path ../honcho-aio
-uv run pytest tests/integration -m integration
-uv run aio-fleet release prepare --repo honcho-aio --dry-run
-```
-
-Confirm `CHANGELOG.md` and the XML `<Changes>` block describe the same latest release.
+Fleet validates protected PRs. Follow [the release checklist](release-checklist.md) separately for promotion. Exercise a populated upgrade, a new write and independent recovery, including the original signing material, provider settings and all three mounts. The [source XML](../honcho-aio.xml) can contain fields absent from the [catalog](https://github.com/wgross19/awesome-unraid/blob/main/honcho-aio.xml). Do not assume optional password generation or scheduled backups on an older image.

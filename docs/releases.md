@@ -1,33 +1,17 @@
-# Releases
+# Honcho AIO releases
 
-This repo uses wrapper tags such as `v3.0.12-aio.1`, aligned to the pinned Honcho version.
+For an installed container, follow [Updating Honcho](upgrading.md) before pulling an image or changing a saved template.
 
-## Release Model
+## What identifies a release
 
-- App repos publish from `main` through the central `aio-fleet` control plane after required validation passes.
-- Formal changelog entries and GitHub Releases are release-driven, not automatic for every merge.
-- The XML `<Changes>` block is generated from `CHANGELOG.md` during release preparation. Do not edit it manually.
+[The package manifest](../.aio-fleet.yml) selects `changelog-version`. A formal [GitHub release](https://github.com/wgross19/honcho-aio/releases) uses the package version in the [changelog](../CHANGELOG.md), for example `v3.3.0-aio.2`. The upstream version alone cannot distinguish wrapper revisions.
 
-## Tag Scheme
+The Unraid [catalog](https://github.com/wgross19/awesome-unraid/blob/main/honcho-aio.xml) resolves `dub19/honcho-aio:latest`. Fleet also targets `ghcr.io/wgross19/honcho-aio`. Record the actual registry digest, platform (Linux AMD64 and ARM64) and corresponding commit. A moving tag can differ from the most recent GitHub release. Neither a tag name nor a commit on `main` proves which bytes a user is running.
 
-Every normal `main` publish emits Docker Hub and GHCR tags for:
+## How to release
 
-- `latest`
-- `sha-<commit>`
+1. Read [Fleet's release model](https://github.com/wgross19/aio-fleet/blob/main/docs/release-model.md) and check the [application route](https://github.com/wgross19/aio-fleet/blob/main/production.json) before selecting a workflow. A hold stops publication. A sealed channel requires the [protected process](https://github.com/wgross19/aio-fleet/blob/main/docs/production.md). Never fall back to another writer to avoid a gate.
+2. Review the [upstream change](upstream-tracking.md), generated release PR, changelog and date-first XML `<Changes>`. Run the [release checklist](release-checklist.md). Check the exact candidate and the prior installations separately from a clean install.
+3. Complete the applicable protected approvals and verify both registries against the approved digests. Confirm the release record identifies the intended code. Only then promote the corresponding XML and icon to [awesome-unraid](https://github.com/wgross19/awesome-unraid). Verify the Community Applications listing independently.
 
-Formal release publishes add the changelog release tag, such as `v3.0.12-aio.1`. Image: `dub19/honcho-aio` (GHCR: `ghcr.io/wgross19/honcho-aio`).
-
-## Release Commands
-
-Run these from the `aio-fleet` checkout:
-
-```bash
-uv run aio-fleet release status --repo honcho-aio
-uv run aio-fleet release prepare --repo honcho-aio --dry-run
-uv run aio-fleet release publish --repo honcho-aio --dry-run
-uv run aio-fleet registry verify --repo honcho-aio --sha <commit-sha> --dry-run --verbose
-```
-
-## Upstream Tracking
-
-The Dockerfile pins official `plastic-labs/honcho` via `HONCHO_VERSION` and `HONCHO_GIT_SHA`. Upstream bumps are initiated centrally with `aio-fleet upstream monitor`, which opens a PR for human review. Never auto-merge an upstream update without reviewing database, auth, and embedding-schema effects.
+An app PR, a green build and an XML with `version="2"` are separate from publication. Do not direct users to an unreleased field or use a source checkout as a recovery image.
