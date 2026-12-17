@@ -131,3 +131,11 @@ docker exec honcho-aio aio backup verify POINT
 To rehearse a restore, add a separate empty writable host folder mapped to `/restore` on an isolated recovery container. Run `docker exec RECOVERY_CONTAINER aio backup restore POINT`. This stages files under `/restore/POINT`. It never switches the live instance. Use the same image version and a fresh isolated instance with separate ports and no external clients. Map the recovered `postgres`, `redis` and `state` directories to `/data/postgres`, `/data/redis` and `/var/lib/honcho`, respectively. Verify known records, write a test record, restart and read it again. Preserve originals until the recovery has been validated. A prior image alone cannot undo a data migration.
 
 Daily Backups defaults to off. Set `AIO_BACKUP_ENABLED=true` after a successful rehearsal. The service checks hourly after 02:00 UTC and keeps seven backup days and four ISO weeks by default. The newest point in each period counts, and periods can overlap. Manual snapshots are never rotated. Inspect `aio backup list` and the container log regularly.
+
+<!-- fleet:upgrade -->
+
+## Updating to v3.8.0-aio.1
+
+Read the [cumulative upgrade notes](CHANGELOG.md) before updating. Save your Unraid template and back up persistent data. For rollback, restore the matching image and data together.
+
+<!-- /fleet:upgrade -->
