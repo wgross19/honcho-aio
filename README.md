@@ -111,6 +111,8 @@ The export includes only fixed check names, outcomes and advice. It omits log co
 
 **Supply `POSTGRES_PASSWORD` on the published CA form.** Only use generation on a fresh install where the released image and installed template both support `AIO_GENERATE_SECRETS=true`. The [source XML](honcho-aio.xml) offers this option. When enabled with an empty database and no supplied password, the container saves a generated password in `.aio-postgres` under the application home. Back up hidden files along with the database and retain your saved settings. Older templates and Compose installations can keep supplying their existing password. An explicit value takes precedence on first boot. If credentials are missing for a populated database or differ from a generated file, restore the original settings and matching backup before restarting. Never share these files.
 
+**Upgrading with authentication?** Some 3.3.0 builds ignored the saved **JWT Secret** and generated a different key in `runtime.env`. A healthy API can still reject existing logins. [Verify the original signing key and Redis snapshot](docs/upgrading.md#before-stopping-the-old-container) before the first stop. The updated bootstrap stops on a conflict and leaves signing state intact. Check which image you are using before relying on that guard.
+
 ## Backup and recovery
 
 First check whether your image includes `aio backup`. The settings below are in the newer source template. A published image or saved installation may lack them. Use a verified [stopped-container backup](docs/upgrading.md) if your image lacks these commands.

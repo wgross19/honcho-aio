@@ -212,17 +212,14 @@ def test_missing_postgres_password_fails_boot(
     import uuid
 
     name = f"honcho-aio-boottest-{uuid.uuid4().hex[:10]}"
-    pg_vol = f"{name}-pg"
-    redis_vol = f"{name}-redis"
-    honcho_vol = f"{name}-honcho"
+    from tests.helpers import docker_volume, run_command
 
-    from tests.helpers import create_docker_volume, remove_docker_volume, run_command
-
-    # Create volumes
-    for v in [pg_vol, redis_vol, honcho_vol]:
-        create_docker_volume(v)
-
-    try:
+    # Use the actual randomized names and release them on partial setup failure.
+    with (
+        docker_volume(f"{name}-pg") as pg_vol,
+        docker_volume(f"{name}-redis") as redis_vol,
+        docker_volume(f"{name}-honcho") as honcho_vol,
+    ):
         result = run_command(
             [
                 "docker",
@@ -256,9 +253,55 @@ def test_missing_postgres_password_fails_boot(
         assert (  # nosec B101
             "postgres_password" in output or "postgres" in output
         ), f"Expected POSTGRES_PASSWORD error, got:{output}"
-    finally:
-        for v in [pg_vol, redis_vol, honcho_vol]:
-            remove_docker_volume(v)
+
+
+@pytest.mark.timeout(90)
+def test_stale_template_refused_before_bootstrap_writes(
+    runtime: HonchoDockerRuntime,
+) -> None:
+    """Fail on a legacy key mismatch before changing state, even with auth disabled."""
+    from tests.helpers import docker_volume, run_command
+
+    old = "aB" * 64
+    stale = old.swapcase()
+    with docker_volume("honcho-aio-boottest-state") as volume:
+        command = [
+            "docker",
+            "run",
+            "--rm",
+            "--network",
+            "none",
+            "-v",
+            f"{volume}:/var/lib/honcho",
+        ]
+
+        def state(script: str) -> str:
+            return run_command(
+                [
+                    *command,
+                    "--entrypoint",
+                    "/bin/sh",
+                    runtime.image_tag,
+                    "-ec",
+                    "cd /var/lib/honcho; " + script,
+                ]
+            ).stdout
+
+        state(f"umask 077; echo AUTH_JWT_SECRET={old} >runtime.env")
+        fingerprint = "sha256sum runtime.env; stat -c '%u %g %a' runtime.env"
+        before = state(fingerprint)
+        # Missing PostgreSQL input also stops the old bootstrap, so a regression
+        # fails the diagnostic check instead of starting a long-running service.
+        result = run_command(
+            [*command, "-e", f"AUTH_JWT_SECRET={stale}", runtime.image_tag],
+            check=False,
+        )
+        logs = result.stdout + result.stderr
+        assert result.returncode != 0  # nosec B101
+        assert "JWT Secret conflicts" in logs  # nosec B101
+        assert old not in logs and stale not in logs  # nosec B101
+        after = state("test ! -e .aio-jwt; test ! -e .aio-postgres; " + fingerprint)
+        assert after == before  # nosec B101
 
 
 @pytest.mark.timeout(300)
