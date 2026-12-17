@@ -26,21 +26,11 @@ Basic/default setup: follow these steps and use the internal PostgreSQL and Redi
 Advanced configuration can select local or cloud providers and custom model settings, including embedding dimensions. Optional advanced fields control API authentication, metrics, telemetry, Sentry, webhooks, worker count, logging, and namespace.
 
 The chat model must support tool/function calling. At boot the image probes embedding width. A mismatch with EMBEDDING_VECTOR_DIMENSIONS fails boot.</Overview>
-  <Changes>### 2026-12-17&#xD;
+  <Changes>### 2026-11-04&#xD;
 - Generated from CHANGELOG.md during release preparation. Do not edit manually.&#xD;
-- Updates the bundled application to v3.8.0. This includes 8 upstream releases.&#xD;
-- Save your Unraid template and verify a backup of each persistent directory.&#xD;
-- Keep your current paths, ports and credentials. Check the service after updating.&#xD;
-- If recovery is needed, restore the matching data and image together. An older image cannot reverse a database migration.&#xD;
-- [v3.4.0](https://github.com/plastic-labs/honcho/releases/tag/v3.4.0) Verify existing credentials and API clients. Keep your saved template and compare configuration options. Test data migration and restore before upgrading. Verify your PostgreSQL backup.&#xD;
-- [v3.4.1](https://github.com/plastic-labs/honcho/releases/tag/v3.4.1) Check container settings and persistent storage.&#xD;
-- [v3.5.0](https://github.com/plastic-labs/honcho/releases/tag/v3.5.0) Keep your saved template and compare configuration options. Test data migration and restore before upgrading. Verify your PostgreSQL backup.&#xD;
-- [v3.6.0](https://github.com/plastic-labs/honcho/releases/tag/v3.6.0) Verify existing credentials and API clients. Check container settings and persistent storage. Test data migration and restore before upgrading. Verify your PostgreSQL backup. Check Redis persistence and recovery.&#xD;
-- [v3.6.1](https://github.com/plastic-labs/honcho/releases/tag/v3.6.1) Test data migration and restore before upgrading. Verify your PostgreSQL backup. Confirm every data directory maps to durable storage.&#xD;
-- [v3.6.2](https://github.com/plastic-labs/honcho/releases/tag/v3.6.2) Verify your PostgreSQL backup.&#xD;
-- [v3.7.0](https://github.com/plastic-labs/honcho/releases/tag/v3.7.0) Keep your saved template and compare configuration options. Test data migration and restore before upgrading.&#xD;
-- [v3.8.0](https://github.com/plastic-labs/honcho/releases/tag/v3.8.0) Keep your saved template and compare configuration options. Test data migration and restore before upgrading. Verify your PostgreSQL backup.&#xD;
-- [Selected source](https://github.com/plastic-labs/honcho/commit/f7dafc6d500beab434723a4d322f2fe72fec0409)</Changes>
+- Clarify catalog setup guidance (#41)&#xD;
+- Install the s6-overlay tarball for the build arch so arm64 boots&#xD;
+- Persist RDB snapshots to /data/redis (#50)</Changes>
   <Category>AI Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:8000]</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/wgross19/awesome-unraid/main/honcho-aio.xml</TemplateURL>
