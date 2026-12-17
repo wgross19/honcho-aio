@@ -154,7 +154,9 @@ def test_key_comparisons_ignore_shell_case_options(tmp_path):
             timeout=5,
         )
         assert result.returncode == 64 and not result.stdout  # nosec B101
-        assert ORIGINAL not in result.stderr and STALE not in result.stderr  # nosec B101
+        assert (  # nosec B101
+            ORIGINAL not in result.stderr and STALE not in result.stderr
+        )
 
     (tmp_path / "runtime.env").write_text(f"{JWT}={ORIGINAL}\n")
     reject_conflict()
