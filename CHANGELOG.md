@@ -2,31 +2,6 @@
 
 All notable changes to this project will be documented in this file.
 
-## v3.8.0-aio.1 - 2026-12-17
-
-### honcho-aio upgrade from v3.3.0-aio.2
-
-Updates the bundled application to v3.8.0. This includes 8 upstream releases.
-
-### Before updating
-
-- Save your Unraid template and verify a backup of each persistent directory.
-- Keep your current paths, ports and credentials. Check the service after updating.
-- If recovery is needed, restore the matching data and image together. An older image cannot reverse a database migration.
-
-### Upstream changes
-
-- [v3.4.0](https://github.com/plastic-labs/honcho/releases/tag/v3.4.0) Verify existing credentials and API clients. Keep your saved template and compare configuration options. Test data migration and restore before upgrading. Verify your PostgreSQL backup.
-- [v3.4.1](https://github.com/plastic-labs/honcho/releases/tag/v3.4.1) Check container settings and persistent storage.
-- [v3.5.0](https://github.com/plastic-labs/honcho/releases/tag/v3.5.0) Keep your saved template and compare configuration options. Test data migration and restore before upgrading. Verify your PostgreSQL backup.
-- [v3.6.0](https://github.com/plastic-labs/honcho/releases/tag/v3.6.0) Verify existing credentials and API clients. Check container settings and persistent storage. Test data migration and restore before upgrading. Verify your PostgreSQL backup. Check Redis persistence and recovery.
-- [v3.6.1](https://github.com/plastic-labs/honcho/releases/tag/v3.6.1) Test data migration and restore before upgrading. Verify your PostgreSQL backup. Confirm every data directory maps to durable storage.
-- [v3.6.2](https://github.com/plastic-labs/honcho/releases/tag/v3.6.2) Verify your PostgreSQL backup.
-- [v3.7.0](https://github.com/plastic-labs/honcho/releases/tag/v3.7.0) Keep your saved template and compare configuration options. Test data migration and restore before upgrading.
-- [v3.8.0](https://github.com/plastic-labs/honcho/releases/tag/v3.8.0) Keep your saved template and compare configuration options. Test data migration and restore before upgrading. Verify your PostgreSQL backup.
-
-[Selected source](https://github.com/plastic-labs/honcho/commit/f7dafc6d500beab434723a4d322f2fe72fec0409)
-
 ## v3.3.0-aio.2 - 2026-11-04
 
 ### Documentation
