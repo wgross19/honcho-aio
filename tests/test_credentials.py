@@ -144,17 +144,23 @@ def test_inconsistent_or_binary_credential_files_cannot_be_bypassed(tmp_path):
 
 
 def test_key_comparisons_ignore_shell_case_options(tmp_path):
+    def reject_conflict():
+        command = '. "$1"; aio_secret .aio-jwt "$2" cluster runtime.env AUTH_JWT_SECRET'
+        result = subprocess.run(  # nosec B603
+            ["/bin/bash", "-O", "nocasematch", "-euc", command, "_", str(LIB), STALE],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        assert result.returncode == 64 and not result.stdout  # nosec B101
+        assert ORIGINAL not in result.stderr and STALE not in result.stderr  # nosec B101
+
     (tmp_path / "runtime.env").write_text(f"{JWT}={ORIGINAL}\n")
-    command = '. "$1"; aio_secret .aio-jwt "$2" cluster runtime.env AUTH_JWT_SECRET'
-    result = subprocess.run(  # nosec B603
-        ["/bin/bash", "-O", "nocasematch", "-euc", command, "_", str(LIB), STALE],
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-        timeout=5,
-    )
-    assert result.returncode == 64 and not result.stdout  # nosec B101
-    assert ORIGINAL not in result.stderr and STALE not in result.stderr  # nosec B101
+    reject_conflict()
+    (tmp_path / "runtime.env").unlink()
+    (tmp_path / ".aio-jwt").write_text(ORIGINAL + "\n")
+    reject_conflict()
 
 
 def test_special_paths_refused_without_reading_fifo(tmp_path):

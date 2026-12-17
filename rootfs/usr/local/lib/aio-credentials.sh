@@ -62,7 +62,8 @@ aio_secret() {
 			echo "Invalid persisted credential. Restore its backup." >&2
 			return 64
 		fi
-		if [[ -n ${supplied} ]] && [ "${supplied}" != "${stored}" ]; then
+		# Ignore inherited nocasematch for this comparison only.
+		if [[ -n ${supplied} ]] && ! (shopt -u nocasematch && [[ ${supplied} == "${stored}" ]]); then
 			echo "Credential override conflicts with stored value. Restore the matching settings." >&2
 			return 64
 		fi
