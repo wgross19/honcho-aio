@@ -6,13 +6,16 @@ rm -f -- /run/honcho-aio-bootstrap-ready
 
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
 
+# shellcheck disable=SC1091
+. /usr/local/lib/aio-credentials.sh
+# Refuse a changed signing key before touching any persistent directory.
+aio_secret /var/lib/honcho/.aio-jwt "${AUTH_JWT_SECRET-}" /data/postgres /var/lib/honcho/runtime.env AUTH_JWT_SECRET check >/dev/null
+
 install -d -m 0755 /var/lib/honcho /data/postgres /data/redis /run/postgresql
 chown -R honcho:users /var/lib/honcho
 chown -R postgres:postgres /data/postgres /run/postgresql
 chown -R redis:redis /data/redis
 
-# shellcheck disable=SC1091
-. /usr/local/lib/aio-credentials.sh
 if [[ ${AIO_GENERATE_SECRETS:-false} == true || -e "/var/lib/honcho/.aio-postgres" ]]; then
 	POSTGRES_PASSWORD="$(aio_secret "/var/lib/honcho/.aio-postgres" "${POSTGRES_PASSWORD-}" "/data/postgres" "/var/lib/honcho/runtime.env" POSTGRES_PASSWORD)"
 	export POSTGRES_PASSWORD
@@ -155,7 +158,7 @@ trap 'rm -f -- "${runtime_tmp}"' EXIT
 	echo "DB_CONNECTION_URI=postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@127.0.0.1:5432/${POSTGRES_DB}"
 	echo "CACHE_URL=redis://127.0.0.1:6379/0?suppress=true"
 	echo "CACHE_ENABLED=true"
-	echo "AUTH_JWT_SECRET=${AUTH_JWT_SECRET}"
+	printf 'AUTH_JWT_SECRET=%s\n' "${AUTH_JWT_SECRET}"
 
 	echo ""
 	echo "# --- Embedding model config ---"
@@ -199,6 +202,8 @@ trap 'rm -f -- "${runtime_tmp}"' EXIT
 	echo "# --- Resolved API key env names (persisted for s6 services) ---"
 	echo "LOCAL_API_KEY=${LOCAL_API_KEY}"
 } >"${runtime_tmp}"
+# A multiline setting must never introduce a second signing assignment.
+aio_previous_jwt "${runtime_tmp}" "${AUTH_JWT_SECRET}" "" >/dev/null
 mv -f -- "${runtime_tmp}" /var/lib/honcho/runtime.env
 trap - EXIT
 chown honcho:users /var/lib/honcho/runtime.env
