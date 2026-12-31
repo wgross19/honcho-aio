@@ -20,3 +20,7 @@ Record evidence against the exact source revision, image digests and template re
 
 - [ ] Verify Docker Hub and GHCR manifests, platform digests and the release record. Confirm the user-visible pull works.
 - [ ] Review the catalog PR for `honcho-aio.xml` and `icons/honcho.png`. Check the primary Community Applications feed against the merged files. Confirm a new install and a saved-template update independently.
+
+## Qualification scope
+
+Use the generated upgrade and recovery rows for each active CPU. Keep PostgreSQL, Redis, uploads, the original signing key and existing sessions together. Verify durable authenticated HTTP writes. Run the exceptional ARM64 recovery only when the form selects it. Follow the [Fleet procedure](https://github.com/wgross19/aio-fleet/blob/main/docs/production.md) in force. Unknown changes require full coverage. Recheck delivery after catalog lag without rebuilding the image.
