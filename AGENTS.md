@@ -11,7 +11,7 @@ This repository owns the Honcho wrapper, Dockerfile, rootfs, source XML, applica
 
 ## Before merging or publishing
 
-Use signed commits, Conventional Commit titles and pull requests against protected `main`. Follow [the release checklist](docs/release-checklist.md), including integration tests on Linux AMD64 and ARM64. Check [Fleet's required producer](https://github.com/wgross19/aio-fleet/blob/main/docs/required-checks.md) on the exact PR head. A successful PR does not authorize a registry or catalog update.
+Use signed commits, Conventional Commit titles and pull requests against protected `main`. Follow [the release checklist](docs/release-checklist.md), including native integration on each effective Fleet publication platform. AMD64 is current. Keep historical ARM64 recovery evidence and require separate qualification before opting back in. Check [Fleet's required producer](https://github.com/wgross19/aio-fleet/blob/main/docs/required-checks.md) on the exact PR head. A successful PR does not authorize a registry or catalog update.
 
 Retain the original signing key, credential files, messages, uploads, vectors, Redis state and background work. Verify an existing session, a new write and model processing after replacement. Interrupt migrations and restore an independent pre-migration copy.
 
